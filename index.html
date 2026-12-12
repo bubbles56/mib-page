@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Менеджмент ИБ — Интерактивный тренажёр</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+    min-height: 100vh;
+    color: #2c3e50;
+    padding: 20px;
+  }
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    overflow: hidden;
+  }
+  header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+    padding: 30px;
+    text-align: center;
+  }
+  header h1 { font-size: 28px; margin-bottom: 8px; }
+  header p { opacity: 0.9; font-size: 15px; }
+
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    background: #f5f7fa;
+    border-bottom: 2px solid #e1e8ed;
+  }
+  .tab-btn {
+    flex: 1;
+    min-width: 120px;
+    padding: 14px 10px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    color: #606770;
+    transition: all 0.3s;
+    border-bottom: 3px solid transparent;
+  }
+  .tab-btn:hover { background: #e8ecf3; color: #2c3e50; }
+  .tab-btn.active {
+    color: #667eea;
+    border-bottom-color: #667eea;
+    background: #fff;
+  }
+
+  .tab-content { display: none; padding: 30px; animation: fadeIn 0.4s; }
+  .tab-content.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px);} to { opacity: 1; transform: translateY(0);} }
+
+  h2 { color: #2c3e50; margin-bottom: 20px; font-size: 22px; }
+  h3 { color: #667eea; margin: 20px 0 12px; font-size: 17px; }
+
+  .accordion {
+    background: #f8f9fb;
+    border-radius: 10px;
+    margin-bottom: 10px;
+    overflow: hidden;
+    border: 1px solid #e1e8ed;
+  }
+  .accordion-header {
+    padding: 14px 18px;
+    background: #fff;
+    cursor: pointer;
+    font-weight: 600;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: background 0.2s;
+  }
+  .accordion-header:hover { background: #f0f4fa; }
+  .accordion-header::after {
+    content: '▼';
+    font-size: 11px;
+    color: #667eea;
+    transition: transform 0.3s;
+  }
+  .accordion.open .accordion-header::after { transform: rotate(180deg); }
+  .accordion-body {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s ease;
+    padding: 0 18px;
+  }
+  .accordion.open .accordion-body {
+    max-height: 3000px;
+    padding: 14px 18px;
+  }
+  .accordion-body ul { padding-left: 20px; }
+  .accordion-body li { margin-bottom: 6px; line-height: 1.6; }
+  .accordion-body strong { color: #764ba2; }
+  .warn {
+    background: #fff3cd;
+    border-left: 4px solid #ffc107;
+    padding: 10px 14px;
+    margin: 10px 0;
+    border-radius: 4px;
+    font-size: 14px;
+  }
+
+  .flashcards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 14px;
+    margin-top: 15px;
+  }
+  .flashcard {
+    perspective: 1000px;
+    height: 160px;
+    cursor: pointer;
+  }
+  .flashcard-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transition: transform 0.6s;
+    transform-style: preserve-3d;
+  }
+  .flashcard.flipped .flashcard-inner { transform: rotateY(180deg); }
+  .flashcard-front, .flashcard-back {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    backface-visibility: hidden;
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 14px;
+    line-height: 1.5;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+  }
+  .flashcard-front {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+    font-weight: 600;
+  }
+  .flashcard-back {
+    background: #fff;
+    color: #2c3e50;
+    border: 2px solid #667eea;
+    transform: rotateY(180deg);
+    font-size: 13px;
+  }
+
+  /* Тест */
+  .quiz-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .quiz-header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .score-live {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-weight: 600;
+    font-size: 14px;
+    box-shadow: 0 4px 12px rgba(102,126,234,0.3);
+  }
+  .btn-shuffle {
+    padding: 8px 16px;
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    color: #fff;
+    border: none;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 4px 12px rgba(245,87,108,0.3);
+  }
+  .btn-shuffle:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(245,87,108,0.5); }
+  .btn-shuffle:active { transform: translateY(0); }
+  .btn-shuffle.shuffling {
+    animation: shake 0.5s;
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0) rotate(0); }
+    25% { transform: translateX(-5px) rotate(-5deg); }
+    75% { transform: translateX(5px) rotate(5deg); }
+  }
+  .progress-bar {
+    width: 100%;
+    height: 8px;
+    background: #e1e8ed;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #667eea, #764ba2);
+    transition: width 0.4s;
+    width: 0%;
+  }
+  .question {
+    background: #f8f9fb;
+    padding: 24px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    border-left: 4px solid #667eea;
+  }
+  .question h3 { color: #2c3e50; margin-bottom: 16px; font-size: 17px; }
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .option {
+    padding: 12px 16px;
+    background: #fff;
+    border: 2px solid #e1e8ed;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 15px;
+    text-align: left;
+  }
+  .option:hover:not(.disabled) { border-color: #667eea; background: #f0f4fa; }
+  .option.correct {
+    border-color: #28a745;
+    background: #d4edda;
+    color: #155724;
+    font-weight: 600;
+  }
+  .option.correct::after { content: ' ✓'; font-weight: bold; }
+  .option.wrong {
+    border-color: #dc3545;
+    background: #f8d7da;
+    color: #721c24;
+    font-weight: 600;
+  }
+  .option.wrong::after { content: ' ✗'; font-weight: bold; }
+  .option.disabled { cursor: not-allowed; opacity: 0.7; }
+  .option.disabled:hover { border-color: #e1e8ed; background: #fff; }
+  .option.correct.disabled:hover, .option.wrong.disabled:hover {
+    border-color: inherit;
+    background: inherit;
+  }
+
+  .feedback {
+    margin-top: 15px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-weight: 600;
+    animation: slideIn 0.3s;
+  }
+  .feedback.ok { background: #d4edda; color: #155724; border-left: 4px solid #28a745; }
+  .feedback.bad { background: #f8d7da; color: #721c24; border-left: 4px solid #dc3545; }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(-10px);} to { opacity: 1; transform: translateY(0);} }
+
+  .btn {
+    padding: 12px 24px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(102,126,234,0.4); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  .btn-secondary { background: #6c757d; }
+
+  .result {
+    text-align: center;
+    padding: 40px 20px;
+    background: linear-gradient(135deg, #f8f9fb 0%, #e8ecf3 100%);
+    border-radius: 12px;
+  }
+  .result h2 { font-size: 32px; margin-bottom: 10px; }
+  .score {
+    font-size: 64px;
+    font-weight: bold;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin: 20px 0;
+  }
+  .cheatsheet-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+  }
+  .cheatsheet-table th, .cheatsheet-table td {
+    padding: 10px 14px;
+    border: 1px solid #e1e8ed;
+    text-align: left;
+    font-size: 14px;
+  }
+  .cheatsheet-table th { background: #667eea; color: #fff; }
+  .cheatsheet-table tr:nth-child(even) { background: #f8f9fb; }
+
+  @media (max-width: 600px) {
+    body { padding: 10px; }
+    header h1 { font-size: 22px; }
+    .tab-btn { min-width: 100px; font-size: 12px; padding: 10px 6px; }
+    .tab-content { padding: 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>🔐 Менеджмент информационной безопасности</h1>
+    <p>Интерактивный тренажёр: лекции 1–14 + тест из 50 вопросов</p>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="tab1">📚 Лекции 1–2</button>
+    <button class="tab-btn" data-tab="tab2">🔑 Лекции 3–5</button>
+    <button class="tab-btn" data-tab="tab3">🖥️ Лекции 6–8</button>
+    <button class="tab-btn" data-tab="tab4">🔒 Лекции 9–11</button>
+    <button class="tab-btn" data-tab="tab5">🦠 Лекция 12</button>
+    <button class="tab-btn" data-tab="tab6">🛡️ Лекции 13–14</button>
+    <button class="tab-btn" data-tab="tab7">📋 Шпаргалка</button>
+    <button class="tab-btn" data-tab="tab8">📝 ТЕСТ</button>
+  </nav>
+
+  <!-- ЛЕКЦИИ 1-2 -->
+  <section class="tab-content active" id="tab1">
+    <h2>Лекции 1–2. Введение и комплексный подход</h2>
+    <div class="flashcards" id="cards1"></div>
+    
+    <h3 style="margin-top:30px;">📖 Развернутые материалы</h3>
+    <div class="accordion">
+      <div class="accordion-header">Три подхода к защите информации</div>
+      <div class="accordion-body">
+        <ul>
+          <li><strong>Фрагментарный</strong> — отдельные меры (антивирус, простые пароли).</li>
+          <li><strong>Системный</strong> — целостная система с ядром защиты.</li>
+          <li><strong>Комплексный</strong> — непрерывный процесс на всех этапах ЖЦ с применением всех методов.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="accordion">
+      <div class="accordion-header">Триада ИБ (три характеристики защищённости)</div>
+      <div class="accordion-body">
+        <ul>
+          <li><strong>Конфиденциальность</strong> — содержание известно только субъектам с полномочиями.</li>
+          <li><strong>Целостность</strong> — неизменность информации. ⚠ Часть более широкой достоверности.</li>
+          <li><strong>Доступность</strong> — беспрепятственный доступ субъектов к информации.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="accordion">
+      <div class="accordion-header">Каналы утечки информации</div>
+      <div class="accordion-body">
+        <ul>
+          <li><strong>Косвенные</strong> — без физ. доступа: радиозакладки, видеонаблюдение, ПЭМИН.</li>
+          <li><strong>Непосредственные</strong> — с физ. доступом: хищение носителей, копирование файлов.</li>
+        </ul>
+        <div class="warn">⚠ ПЭМИ — от единиц Гц до 1,5 ГГц. Наиболее опасны: дисплеи, кабели, НМД.</div>
+      </div>
+    </div>
+    <div class="accordion">
+      <div class="accordion-header">Пассивное и активное подключение к линии связи</div>
+      <div class="accordion-body">
+        <ul>
+          <li><strong>Пассивное</strong> — легко предотвратить (шифрование), но <strong>невозможно обнаружить</strong>.</li>
+          <li><strong>Активное</strong> — легко обнаружить (ЭЦП), но <strong>невозможно предотвратить</strong>.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="accordion">
+      <div class="accordion-header">Четыре группы методов и средств защиты</div>
+      <div class="accordion-body">
+        <ul>
+          <li>Организационно-правовые</li>
+          <li>Инженерно-технические</li>
+          <li>Криптографические</li>
+          <li>Программно-аппаратные</li>
+        </ul>
+      </div>
+    </div>
+    <div class="accordion">
+      <div class="accordion-header">Статьи УК РФ</div>
+      <div class="accordion-body">
+        <ul>
+          <li><strong>ст. 272</strong> — неправомерный доступ к компьютерной информации</li>
+          <li><strong>ст. 273</strong> — создание, использование и распространение вредоносных программ</li>
+          <li><strong>ст. 274</strong> — нарушение правил эксплуатации ЭВМ, систем и сетей</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ЛЕКЦИИ 3-5 -->
+  <section class="tab-content" id="tab2">
+    <h2>Лекции 3–5. Аутентификация и НСД</h2>
+    <div class="flashcards" id="cards2"></div>
+    
+    <h3 style="margin-top:30px;">📖 Развернутые материалы</h3>
+    <div class="accordion">
+      <div class="accordion-header">Три способа аутентификации</div>
+      <div class="accordion-body">
+        <ul>
+          <li><strong>Что знает</strong>: пароль, модель «рукопожатия»</li>
+          <li><strong>Что имеет</strong>: карта, Touch Memory, токен, генератор одноразовых паролей</li>
+          <li><strong>Кем является</strong>: биометрия (физическая и поведенческая)</li>
+        </ul>
+      </div>
+    </div>
+    <div class="accordion">
+      <div class="accordion-header">Парольная аутентификация</div>
+      <div class="accordion-body">
+        <ul>
+          <li>Число паролей: Cp = N^k (N — мощность алфавита, k — длина)</li>
+          <li>Хранение: <strong>в хешированном виде</strong> (необратимо)</li>
+          <li>⚠ Постоянная блокировка менее целесообразна — угроза доступности!</li>
+        </ul>
+      </div>
+    </div>
+    <div class="accordion">
+      <div class="accordion-header">Биометрия: ошибки</div>
+      <div class="accordion-body">
+        <ul>
+          <li><strong>FRR</strong> — ошибка 1-го рода (отказ легальному)</li>
+          <li><strong>FAR</strong> — ошибка 2-го рода (допуск нарушителя)</li>
+          <li><strong>EER</strong> — точка, где FAR = FRR; чем меньше — тем лучше</li>
+        </ul>
+        <div class="warn">⚠ Уменьшение порога снижает FAR, но повышает FRR. Биометрический эталон НЕ хешируют!</div>
+      </div>
+    </div>
+    <div class="accordion">
+      <div class="accordion-header">Протоколы удалённой аутентификации</div>
+      <div class="accordion-body">
+        <ul>
+          <li><strong>CHAP</strong> — пароль не передаётся; сервер шлёт challenge, клиент — хеш</li>
+          <li><strong>S/Key</strong> — одноразовые пароли через последовательное хеширование</li>
+          <li><strong>RADIUS</strong> — отдельный сервер аутентификации</li>
+          <li><strong>Kerberos</strong> — мандаты, KDC, пароль только для начального билета</li>
+        </ul>
+      </div>
+    </div>
+    <div class="accordion">
+      <div class="accordion-header">VPN и IPSec</div>
+      <div class="accordion-body">
+        <ul>
+          <li><strong>AH</strong> — целостность + защита от подмены адреса</li>
+          <li><strong>ESP</strong> — конфиденциальность</li>
+          <li><strong>Транспортный режим</strong> — шифрует только данные</li>
+          <li><strong>Туннельный режим</strong> — шифрует весь пакет с заголовком</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ЛЕКЦИИ 6-8 -->
+  <section class="tab-content" id="tab3">
+    <h2>Лекции 6–8. Защита в сетях и ОС</h2>
+    <div class="flashcards" id="cards3"></div>
+    
+    <h3 style="margin-top:30px;">📖 Развернутые материалы</h3>
+    <div class="accordion">
+      <div class="accordion-header">Типы межсетевых экранов</div>
+      <div class="accordion-body">
+        <ul>
+          <li><strong>Фильтрующий маршрутизатор</strong> — по заголовку IP (быстро, но без проверки содержимого)</li>
+          <li><strong>Шлюз сеансового уровня</strong> — NAT, без прямой связи хостов</li>
+          <li><strong>Шлюз прикладного уровня</strong> — фильтрация по содержанию, самый защищённый и медленный</li>
+        </ul>
+      </div>
+    </div>
+    <div class="accordion">
+      <div class="accordion-header">Три модели разграничения доступа</div>
+      <div class="accordion-body">
+        <ul>
+          <li><strong>DAC (дискреционная)</strong> — владелец сам назначает права (Windows, Unix)</li>
+          <li><strong>MAC (мандатная)</strong> — «не читать выше, не записывать ниже»</li>
+          <li><strong>RBAC (ролевая)</strong> — права по должности (роли)</li>
+        </ul>
+      </div>
+    </div>
+    <div class="accordion">
+      <div class="accordion-header">Windows: DACL и SACL</div>
+      <div class="accordion-body">
+        <ul>
+          <li><strong>DACL</strong> — дискреционный список, управляет владелец</li>
+          <li><strong>SACL</strong> — системный список, для аудита, управляет администратор</li>
+          <li>⚠ Запрещающие ACE — в начале списка!</li>
+          <li>⚠ Пустой DACL — всем запрещено; нет дескриптора (FAT) — всем разрешено</li>
+        </ul>
+      </div>
+    </div>
+    <div class="accordion">
+      <div class="accordion-header">Unix: вектор доступа и специальные биты</div>
+      <div class="accordion-body">
+        <ul>
+          <li>3 элемента: владелец, группа, остальные; права r/w/x</li>
+          <li><strong>SUID</strong> — запуск с правами владельца файла</li>
+          <li><strong>SGID</strong> — с правами группы</li>
+          <li><strong>Sticky</strong> — запрет удалять чужие файлы в каталоге</li>
+          <li><strong>umask 0022</strong> → вектор 0755</li>
+        </ul>
+      </div>
+    </div>
+    <div class="accordion">
+      <div class="accordion-header">Стандарты защищённости</div>
+      <div class="accordion-body">
+        <ul>
+          <li><strong>«Оранжевая книга»</strong>: D, C (дискреционная), B (мандатная), A (верифицированная)</li>
+          <li><strong>ФСТЭК</strong>: СВТ — 7 классов; АС — группы 3, 2, 1. Класс 1Г ≈ C2</li>
+          <li><strong>Common Criteria</strong>: 3 части, уровни доверия 1–7</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ЛЕКЦИИ 9-11 -->
+  <section class="tab-content" id="tab4">
+    <h2>Лекции 9–11. Криптография</h2>
+    <div class="flashcards" id="cards4"></div>
+    
+    <h3 style="margin-top:30px;">📖 Развернутые материалы</h3>
+    <div class="accordion">
+      <div class="accordion-header">Симметричные шифры</div>
+      <div class="accordion-body">
+        <ul>
+          <li><strong>DES</strong>: блок 64, ключ 56 эффективных бит, 16 раундов</li>
+          <li><strong>3-DES</strong>: 3 ключа, 168 бит, в 3 раза медленнее</li>
+          <li><strong>ГОСТ 28147-89</strong>: блок 64, ключ 256 бит, 32 раунда, сдвиг на 11 бит</li>
+          <li><strong>AES</strong>: блок 128, ключ 128/192/256</li>
+        </ul>
+      </div>
+    </div>
+    <div class="accordion">
+      <div class="accordion-header">Режимы DES</div>
+      <div class="accordion-body">
+        <ul>
+          <li><strong>ECB</strong> — независимые блоки (слабый, для коротких текстов)</li>
+          <li><strong>CBC</strong> — сцепление блоков, даёт MAC</li>
+          <li><strong>CFB</strong> — обратная связь по шифротексту</li>
+          <li><strong>OFB</strong> — обратная связь по выходу</li>
+        </ul>
+      </div>
+    </div>
+    <div class="accordion">
+      <div class="accordion-header">Асимметричные криптосистемы</div>
+      <div class="accordion-body">
+        <ul>
+          <li>В ~1000 раз медленнее симметричных, ключи длиннее</li>
+          <li><strong>RSA</strong> — стойкость на факторизации (n ≥ 1024 бит)</li>
+          <li><strong>Диффи-Хеллман</strong> — на дискретном логарифмировании, только для обмена ключами</li>
+          <li><strong>Эллиптические кривые</strong> — ГОСТ Р 34.10-2012</li>
+        </ul>
+        <div class="warn">⚠ Для ЭЦП важно: D_pk(E_sk(P)) = P (шифрование закрытым, расшифрование открытым)</div>
+      </div>
+    </div>
+    <div class="accordion">
+      <div class="accordion-header">ЭЦП и хеширование</div>
+      <div class="accordion-body">
+        <ul>
+          <li>Подпись: хеш документа → шифруется <strong>закрытым</strong> ключом автора</li>
+          <li>Проверка: расшифрование <strong>открытым</strong> ключом → сравнение с хешем</li>
+          <li>Хеши: MD5 (128), SHA (160/192/256), ГОСТ Р 34.11-94 (256)</li>
+          <li>Сертификат X.509 подписан УЦ</li>
+        </ul>
+      </div>
+    </div>
+    <div class="accordion">
+      <div class="accordion-header">SSL и CryptoAPI</div>
+      <div class="accordion-body">
+        <ul>
+          <li><strong>SSL</strong>: RSA (ключи) + RC4 (шифрование) + MD5 (целостность)</li>
+          <li><strong>CryptoAPI</strong>: приложение не имеет прямого доступа к ключам</li>
+          <li>Контейнер ключей: 2 пары — для обмена и для ЭЦП</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ЛЕКЦИЯ 12 -->
+  <section class="tab-content" id="tab5">
+    <h2>Лекция 12. Стеганография и вредоносное ПО</h2>
+    <div class="flashcards" id="cards5"></div>
+    
+    <h3 style="margin-top:30px;">📖 Развернутые материалы</h3>
+    <div class="accordion">
+      <div class="accordion-header">Стеганография vs Криптография</div>
+      <div class="accordion-body">
+        <ul>
+          <li><strong>Криптография</strong> — скрывает <strong>содержание</strong> информации</li>
+          <li><strong>Стеганография</strong> — скрывает <strong>факт присутствия</strong> информации</li>
+          <li><strong>LSB</strong> (Last Significant Bit): в файле 800 КБ — сообщение до 100 КБ; 1 сек звука — до 10 КБ</li>
+        </ul>
+      </div>
+    </div>
+    <div class="accordion">
+      <div class="accordion-header">Классификация вредоносного ПО</div>
+      <div class="accordion-body">
+        <ul>
+          <li><strong>Вирус</strong> — внедряется в другие файлы, 3 свойства: внедрение, выполнение, распространение</li>
+          <li><strong>Червь</strong> — сам распространяется по сети, в файлы НЕ внедряется</li>
+          <li><strong>Троян</strong> — распространяется людьми, не размножается сам</li>
+          <li><strong>Полиморфный</strong> — меняет код каждой копии (нет сигнатур)</li>
+          <li><strong>Стелс</strong> — перехватывает обращения ОС, скрывает заражение</li>
+        </ul>
+      </div>
+    </div>
+    <div class="accordion">
+      <div class="accordion-header">Методы обнаружения вирусов</div>
+      <div class="accordion-body">
+        <ul>
+          <li><strong>Сканирование</strong> — по сигнатурам (не находит новые)</li>
+          <li><strong>Инспекция</strong> — сравнение хешей с эталонными</li>
+          <li><strong>Эвристический анализ</strong> — по характерному коду</li>
+          <li><strong>Мониторинг</strong> — постоянное присутствие в памяти</li>
+          <li><strong>Вакцинирование</strong> — модуль контроля целостности</li>
+          <li><strong>Блокирование опасных действий</strong></li>
+        </ul>
+        <div class="warn">⚠ Антивирус не даёт гарантий! Защита от вирусов одна не обеспечивает безопасность.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ЛЕКЦИИ 13-14 -->
+  <section class="tab-content" id="tab6">
+    <h2>Лекции 13–14. КСЗИ и ТСЗИ</h2>
+    <div class="flashcards" id="cards6"></div>
+    
+    <h3 style="margin-top:30px;">📖 Развернутые материалы</h3>
+    <div class="accordion">
+      <div class="accordion-header">Меры комплексной системы защиты (КСЗИ)</div>
+      <div class="accordion-body">
+        <ul>
+          <li>Законодательные</li>
+          <li>Морально-этические</li>
+          <li>Физические</li>
+          <li>Административные</li>
+          <li>Технические</li>
+          <li>Криптографические</li>
+          <li>Программные</li>
+        </ul>
+      </div>
+    </div>
+    <div class="accordion">
+      <div class="accordion-header">Показатели информации как ресурса</div>
+      <div class="accordion-body">
+        <ul>
+          <li><strong>Важность</strong> — по назначению и условиям обработки</li>
+          <li><strong>Полнота</strong> — мера достаточности для решения задачи</li>
+          <li><strong>Адекватность</strong> — соответствие действительности</li>
+          <li><strong>Релевантность</strong> — соответствие потребностям задачи</li>
+          <li><strong>Толерантность</strong> — удобство восприятия</li>
+        </ul>
+      </div>
+    </div>
+    <div class="accordion">
+      <div class="accordion-header">ТСЗИ: акустическая защита</div>
+      <div class="accordion-body">
+        <ul>
+          <li><strong>Виброакустическая</strong> — вибраторы по периметру</li>
+          <li><strong>Ультразвуковая</strong> — блокирует усилитель микрофона</li>
+          <li><strong>Генераторы белого шума</strong> — в речевом диапазоне</li>
+        </ul>
+      </div>
+    </div>
+    <div class="accordion">
+      <div class="accordion-header">Защита от НСВ (намеренного силового воздействия)</div>
+      <div class="accordion-body">
+        <ul>
+          <li><strong>I рубеж</strong> — по периметру (разрядники, варисторы)</li>
+          <li><strong>II рубеж</strong> — локализация внутри объекта</li>
+          <li><strong>III рубеж</strong> — индивидуальная защита ответственных элементов</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ШПАРГАЛКА -->
+  <section class="tab-content" id="tab7">
+    <h2>📋 Шпаргалка: ключевые цифры и факты</h2>
+    <table class="cheatsheet-table">
+      <tr><th>Тема</th><th>Что запомнить</th></tr>
+      <tr><td>Триада ИБ</td><td>Конфиденциальность, целостность, доступность</td></tr>
+      <tr><td>ПЭМИ</td><td>от единиц Гц до 1,5 ГГц</td></tr>
+      <tr><td>Пассивное/активное подключение</td><td>пассивное: предотвратить можно, обнаружить нельзя; активное — наоборот</td></tr>
+      <tr><td>УК РФ</td><td>ст. 272 — НСД; ст. 273 — вредоносные программы; ст. 274 — нарушение эксплуатации</td></tr>
+      <tr><td>Число паролей</td><td>C = N^k; 26³ = 17 576; 62⁶ = 56 800 235 584</td></tr>
+      <tr><td>Unix: хеш пароля</td><td>соль 12 бит; DES × 25 раз; 11 символов; мин. длина 8; теперь MD5</td></tr>
+      <tr><td>Windows: хеши</td><td>NT: MD4, до 14 знаков; LM: слабее (один регистр, 2 половины по 7 байт)</td></tr>
+      <tr><td>syskey</td><td>первичный ключ 128 бит; startup.key 16 байт; фраза ≥ 12 символов</td></tr>
+      <tr><td>FRR / FAR / EER</td><td>FRR — 1-го рода; FAR — 2-го рода; EER — FAR = FRR</td></tr>
+      <tr><td>МСЭ</td><td>маршрутизатор → шлюз сеансовый → шлюз прикладной</td></tr>
+      <tr><td>IPSec</td><td>AH — целостность; ESP — конфиденциальность; туннельный — весь пакет</td></tr>
+      <tr><td>Мандатное</td><td>«не читать выше, не записывать ниже»</td></tr>
+      <tr><td>Windows ACL</td><td>DACL — владелец; SACL — аудит; запрещающие ACE — в начале</td></tr>
+      <tr><td>Unix: вектор</td><td>r/w/x; SUID, SGID, Sticky; umask 0022 → 0755</td></tr>
+      <tr><td>«Оранжевая книга»</td><td>D, C (дискр.), B (мандат.), A (вериф.); 7 классов</td></tr>
+      <tr><td>DES</td><td>блок 64, ключ 56, 16 раундов</td></tr>
+      <tr><td>ГОСТ 28147-89</td><td>блок 64, ключ 256, 32 раунда, сдвиг 11 бит</td></tr>
+      <tr><td>Асимметричные</td><td>в ~1000 раз медленнее; RSA — факторизация; DH — дискретный логарифм</td></tr>
+      <tr><td>ЭЦП</td><td>подпись — хеш + закрытый ключ; проверка — открытый ключ</td></tr>
+      <tr><td>Хеши</td><td>MD5 — 128; SHA — 160/192/256; ГОСТ 34.11-94 — 256</td></tr>
+      <tr><td>Стеганография LSB</td><td>800 КБ → 100 КБ; 1 с звука → 10 КБ</td></tr>
+      <tr><td>Вирус/червь/троян</td><td>вирус — в файлы; червь — по сети; троян — людьми</td></tr>
+    </table>
+  </section>
+
+  <!-- ТЕСТ -->
+  <section class="tab-content" id="tab8">
+    <div id="quiz-container">
+      <div class="quiz-header">
+        <div class="quiz-header-left">
+          <h2>📝 Тест: 50 вопросов</h2>
+          <button class="btn-shuffle" id="shuffleBtn" onclick="shuffleAndRestart()">🔀 Перемешать</button>
+        </div>
+        <div class="score-live" id="scoreLive">Счёт: 0 / 0</div>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+      <div id="question-area"></div>
+      <div id="feedback-area"></div>
+      <div style="display:flex; gap:10px; justify-content:space-between; margin-top:20px;">
+        <button class="btn btn-secondary" id="skipBtn" onclick="skipQuestion()">Пропустить →</button>
+        <span id="counter" style="align-self:center; font-weight:600; color:#606770;"></span>
+        <button class="btn btn-secondary" onclick="finishQuiz()">🏁 Завершить</button>
+      </div>
+    </div>
+    <div id="result-container" style="display:none;"></div>
+  </section>
+</div>
+
+<script>
+// ===== ВКЛАДКИ =====
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ===== АККОРДЕОНЫ =====
+document.querySelectorAll('.accordion-header').forEach(h => {
+  h.addEventListener('click', () => h.parentElement.classList.toggle('open'));
+});
+
+// ===== ФЛЕШ-КАРТОЧКИ =====
+const flashcards = {
+  cards1: [
+    {q: "Три подхода к защите?", a: "Фрагментарный, системный, комплексный"},
+    {q: "Триада ИБ", a: "Конфиденциальность, целостность, доступность"},
+    {q: "Что такое ПЭМИ?", a: "Побочные электромагнитные излучения (до 1,5 ГГц)"},
+    {q: "Пассивное подключение", a: "Можно предотвратить, нельзя обнаружить"},
+    {q: "Активное подключение", a: "Можно обнаружить, нельзя предотвратить"},
+    {q: "Ст. 272 УК РФ", a: "Неправомерный доступ к компьютерной информации"},
+    {q: "Ст. 273 УК РФ", a: "Создание и распространение вредоносных программ"},
+    {q: "4 группы методов защиты", a: "Организационно-правовые, инженерно-технические, криптографические, программно-аппаратные"}
+  ],
+  cards2: [
+    {q: "3 способа аутентификации", a: "Что знает, что имеет, кем является"},
+    {q: "FRR", a: "Ошибка 1-го рода — отказ легальному"},
+    {q: "FAR", a: "Ошибка 2-го рода — допуск нарушителя"},
+    {q: "EER", a: "Точка, где FAR = FRR"},
+    {q: "CHAP", a: "Пароль не передаётся; хеш от challenge + пароля"},
+    {q: "S/Key", a: "Одноразовые пароли через последовательное хеширование"},
+    {q: "Kerberos", a: "Мандаты, KDC, пароль только для начального билета"},
+    {q: "AH в IPSec", a: "Целостность + защита от подмены адреса"},
+    {q: "ESP в IPSec", a: "Конфиденциальность"},
+    {q: "Туннельный режим IPSec", a: "Шифрует весь пакет с заголовком"}
+  ],
+  cards3: [
+    {q: "3 типа МСЭ", a: "Фильтрующий маршрутизатор, шлюз сеансовый, шлюз прикладной"},
+    {q: "DAC", a: "Дискреционное — владелец назначает права"},
+    {q: "MAC", a: "Мандатное — «не читать выше, не записывать ниже»"},
+    {q: "RBAC", a: "Ролевое — права по должности"},
+    {q: "DACL в Windows", a: "Дискреционный список, управляет владелец"},
+    {q: "SACL в Windows", a: "Системный список для аудита, управляет администратор"},
+    {q: "SUID в Unix", a: "Запуск программы с правами владельца файла"},
+    {q: "Sticky bit", a: "Запрет удалять чужие файлы в каталоге"},
+    {q: "umask 0022", a: "Вектор доступа 0755"},
+    {q: "«Оранжевая книга»", a: "Классы D, C (дискр.), B (мандат.), A (вериф.)"}
+  ],
+  cards4: [
+    {q: "DES", a: "Блок 64, ключ 56 бит, 16 раундов"},
+    {q: "3-DES", a: "3 ключа, 168 бит, в 3 раза медленнее"},
+    {q: "ГОСТ 28147-89", a: "Блок 64, ключ 256, 32 раунда, сдвиг 11 бит"},
+    {q: "AES", a: "Блок 128, ключ 128/192/256"},
+    {q: "Режим ECB", a: "Независимые блоки, слабый"},
+    {q: "Режим CBC", a: "Сцепление блоков, даёт MAC"},
+    {q: "RSA", a: "Стойкость на факторизации, n ≥ 1024 бит"},
+    {q: "Диффи-Хеллман", a: "На дискретном логарифмировании, только для обмена ключами"},
+    {q: "ЭЦП: подпись", a: "Хеш + закрытый ключ автора"},
+    {q: "ЭЦП: проверка", a: "Расшифрование открытым ключом + сравнение хешей"},
+    {q: "MD5", a: "128 бит"},
+    {q: "SHA", a: "160, 192 или 256 бит"},
+    {q: "ГОСТ Р 34.11-94", a: "256 бит"}
+  ],
+  cards5: [
+    {q: "Криптография vs Стеганография", a: "Крипто — содержание; стегано — факт передачи"},
+    {q: "LSB", a: "Last Significant Bit — младшие биты пикселей"},
+    {q: "Ёмкость LSB", a: "800 КБ файла → 100 КБ сообщения; 1 с звука → 10 КБ"},
+    {q: "3 свойства вируса", a: "Внедрение в файлы, выполнение, распространение"},
+    {q: "Червь vs Вирус", a: "Червь распространяется по сети, в файлы не внедряется"},
+    {q: "Троян", a: "Распространяется людьми, не размножается сам"},
+    {q: "Полиморфный вирус", a: "Меняет код каждой копии, нет сигнатур"},
+    {q: "Стелс-вирус", a: "Перехватывает обращения ОС, скрывает заражение"},
+    {q: "6 методов обнаружения", a: "Сканирование, инспекция, эвристика, мониторинг, вакцинация, блокирование"}
+  ],
+  cards6: [
+    {q: "7 мер КСЗИ", a: "Законодательные, морально-этические, физические, административные, технические, криптографические, программные"},
+    {q: "5 показателей информации", a: "Важность, полнота, адекватность, релевантность, толерантность"},
+    {q: "Виброакустическая защита", a: "Вибраторы по периметру помещения"},
+    {q: "Ультразвуковая защита", a: "Блокирует усилитель микрофона"},
+    {q: "I рубеж НСВ", a: "По периметру — разрядники, варисторы"},
+    {q: "II рубеж НСВ", a: "Локализация внутри объекта"},
+    {q: "III рубеж НСВ", a: "Индивидуальная защита ответственных элементов"}
+  ]
+};
+
+for (const [id, cards] of Object.entries(flashcards)) {
+  const container = document.getElementById(id);
+  cards.forEach(card => {
+    const el = document.createElement('div');
+    el.className = 'flashcard';
+    el.innerHTML = `
+      <div class="flashcard-inner">
+        <div class="flashcard-front">${card.q}</div>
+        <div class="flashcard-back">${card.a}</div>
+      </div>`;
+    el.addEventListener('click', () => el.classList.toggle('flipped'));
+    container.appendChild(el);
+  });
+}
+
+// ===== ТЕСТ =====
+// Исходные вопросы (неизменяемый источник)
+const originalQuestions = [
+  {q: "Какие три подхода к защите информации существуют?", o: ["Фрагментарный, системный, комплексный", "Локальный, сетевой, глобальный", "Пассивный, активный, смешанный", "Программный, аппаратный, организационный"], a: 0},
+  {q: "Что входит в триаду ИБ?", o: ["Скорость, надёжность, безопасность", "Конфиденциальность, целостность, доступность", "Аутентификация, авторизация, аудит", "Шифрование, хеширование, подпись"], a: 1},
+  {q: "Что такое конфиденциальная информация?", o: ["Только гостайна", "Служебная, профессиональная, коммерческая тайна и персональные данные", "Любая информация ограниченного доступа", "Только персональные данные"], a: 1},
+  {q: "Чем угроза отличается от уязвимости?", o: ["Угроза — это действие, уязвимость — состояние системы", "Это синонимы", "Уязвимость опаснее угрозы", "Угроза всегда реализована"], a: 0},
+  {q: "Какие каналы утечки называют косвенными?", o: ["С физическим доступом к КС", "Без физического доступа: радиозакладки, ПЭМИН", "Только через интернет", "Только через персонал"], a: 1},
+  {q: "Какое подключение к линии связи можно обнаружить, но нельзя предотвратить?", o: ["Пассивное", "Активное", "Оба", "Никакое"], a: 1},
+  {q: "Сколько уровней правового обеспечения ИБ?", o: ["2", "3", "4", "5"], a: 2},
+  {q: "Ст. 272 УК РФ — это...", o: ["Вредоносные программы", "Неправомерный доступ к компьютерной информации", "Нарушение правил эксплуатации", "Государственная измена"], a: 1},
+  {q: "Чем аппаратное СЗИ отличается от инженерно-технического?", o: ["Оно обязательно включено в состав технических средств КС", "Оно дороже", "Оно всегда программное", "Ничем"], a: 0},
+  {q: "Три основных способа защиты от НСД?", o: ["Шифрование, хеширование, ЭЦП", "Аутентификация, авторизация, аудит", "Пароль, карта, биометрия", "МСЭ, IDS, антивирус"], a: 1},
+  {q: "Какие три группы способов аутентификации?", o: ["Локальная, удалённая, взаимная", "По знанию, обладанию, биометрии", "Парольная, аппаратная, программная", "Простая, усиленная, многофакторная"], a: 1},
+  {q: "Зачем в учётной записи случайное значение S_i (соль)?", o: ["Для красоты", "Усложняет подбор и делает хеши одинаковых паролей разными", "Для шифрования", "Не нужно"], a: 1},
+  {q: "Как хранятся пароли в базе учётных записей?", o: ["В открытом виде", "В хешированном виде", "В зашифрованном виде", "Не хранятся"], a: 1},
+  {q: "В Unix привилегии определяются...", o: ["Именем пользователя", "UID", "GID", "Домашним каталогом"], a: 1},
+  {q: "Для чего «затенение» паролей в Unix?", o: ["Для ускорения", "Хеши переносят в /etc/shadow, доступный только root", "Для шифрования", "Это атака"], a: 1},
+  {q: "Чем LAN Manager слабее NT?", o: ["Короче ключ", "Один регистр и деление на 2 половины", "Нет соли", "Использует MD5"], a: 1},
+  {q: "Главное преимущество модели «рукопожатия»?", o: ["Быстрее пароля", "Пароль не передаётся по сети", "Не требует сервера", "Проще в реализации"], a: 1},
+  {q: "FRR — это...", o: ["Ошибочный допуск", "Ошибочный отказ легальному пользователю", "Точка равенства", "Тип биометрии"], a: 1},
+  {q: "Главное свойство CHAP?", o: ["Передаёт пароль в открытом виде", "Пароль по сети не передаётся", "Работает без сервера", "Использует симметричное шифрование"], a: 1},
+  {q: "Идея S/Key?", o: ["Один пароль на все", "Одноразовые пароли через последовательное хеширование", "Биометрия", "Сертификаты"], a: 1},
+  {q: "Что такое мандат в Kerberos?", o: ["Пароль", "Зашифрованная копия базового секрета", "Сертификат", "Хеш"], a: 1},
+  {q: "Что делает AH в IPSec?", o: ["Шифрует данные", "Целостность и защита от подмены адреса", "Сжимает пакеты", "Маршрутизирует"], a: 1},
+  {q: "Что делает ESP в IPSec?", o: ["Целостность", "Конфиденциальность", "Маршрутизацию", "Аутентификацию"], a: 1},
+  {q: "Туннельный режим IPSec шифрует...", o: ["Только данные", "Весь пакет с заголовком", "Только заголовок", "Ничего"], a: 1},
+  {q: "Какой МСЭ самый защищённый?", o: ["Фильтрующий маршрутизатор", "Шлюз сеансового уровня", "Шлюз прикладного уровня", "Все одинаковы"], a: 2},
+  {q: "Недостаток шлюза сеансового уровня?", o: ["Медленный", "Не проверяет содержимое пакетов", "Сложный в настройке", "Дорогой"], a: 1},
+  {q: "Правила мандатного разграничения?", o: ["Владелец назначает права", "Не читать выше, не записывать ниже", "По ролям", "По списку ACL"], a: 1},
+  {q: "Что такое роль в RBAC?", o: ["Имя пользователя", "Набор правил (привилегий)", "Пароль", "Маркер доступа"], a: 1},
+  {q: "Почему поддельное приглашение для пароля не работает в Windows?", o: ["Пароль шифруется", "winlogon на отдельном Рабочем столе", "Используется биометрия", "Это миф"], a: 1},
+  {q: "Пустой DACL в Windows означает...", o: ["Всем разрешено", "Всем запрещено, кроме владельца", "Ошибка", "Режим аудита"], a: 1},
+  {q: "Для чего SUID в Unix?", o: ["Запрет удаления", "Запуск с правами владельца файла", "Шифрование", "Сжатие"], a: 1},
+  {q: "Какой вектор при umask 0022?", o: ["0777", "0755", "0700", "0644"], a: 1},
+  {q: "Класс C в «Оранжевой книге» — это...", o: ["Минимальная защита", "Дискреционная защита", "Мандатная защита", "Верифицированная"], a: 1},
+  {q: "Сеть Фейстеля — это...", o: ["Тип вируса", "Способ построения блочных шифров", "Протокол", "Тип атаки"], a: 1},
+  {q: "Почему ECB слаб для длинных текстов?", o: ["Медленный", "Одинаковые блоки дают одинаковый шифротекст", "Короткий ключ", "Нет IV"], a: 1},
+  {q: "Условия Шеннона для абсолютно стойкого шифра?", o: ["Длинный ключ", "Ключ совершенно случайный, один ключ — один текст, длина текста ≤ длины ключа", "Асимметричный алгоритм", "Хеширование"], a: 1},
+  {q: "Стойкость RSA основана на...", o: ["Дискретном логарифме", "Факторизации больших чисел", "Эллиптических кривых", "Хешировании"], a: 1},
+  {q: "Для чего нужно условие D_pk(E_sk(P)) = P?", o: ["Для шифрования", "Для ЭЦП", "Для обмена ключами", "Не нужно"], a: 1},
+  {q: "Как получают ЭЦП?", o: ["Шифруют документ закрытым ключом", "Хеш документа шифруют закрытым ключом автора", "Хешируют документ", "Подписывают открытым ключом"], a: 1},
+  {q: "Зачем нужен удостоверяющий центр?", o: ["Шифрует трафик", "Подписывает сертификат, защищая от подмены ключа", "Генерирует пароли", "Хранит данные"], a: 1},
+  {q: "Принцип CryptoAPI?", o: ["Приложение имеет прямой доступ к ключам", "Приложение не имеет прямого доступа к ключам", "Нет ключей", "Только симметричное шифрование"], a: 1},
+  {q: "Стеганография скрывает...", o: ["Содержание", "Факт присутствия информации", "Ключ", "Алгоритм"], a: 1},
+  {q: "Метод LSB — это...", o: ["Шифрование", "Запись битов в младшие биты пикселей", "Хеширование", "Сжатие"], a: 1},
+  {q: "Чем червь отличается от вируса?", o: ["Червь внедряется в файлы", "Червь сам распространяется по сети, в файлы не внедряется", "Червь медленнее", "Ничем"], a: 1},
+  {q: "Что такое полиморфный вирус?", o: ["Меняет код каждой копии", "Невидимый", "Сетевой", "Макровирус"], a: 0},
+  {q: "Недостаток сканирования вирусов?", o: ["Медленное", "Не находит новые вирусы", "Ложные срабатывания", "Требует BIOS"], a: 1},
+  {q: "Какая ошибка в ОС самая частая (CWE)?", o: ["CWE-119 — выход за границы буфера", "CWE-89 — SQL-инъекция", "CWE-79 — XSS", "CWE-22 — path traversal"], a: 0},
+  {q: "Сколько мер в КСЗИ?", o: ["5", "6", "7", "8"], a: 2},
+  {q: "Какие показатели информации как ресурса?", o: ["Скорость, объём, цена", "Важность, полнота, адекватность, релевантность, толерантность", "Конфиденциальность, целостность, доступность", "Пароль, ключ, сертификат"], a: 1},
+  {q: "Рубежи защиты от НСВ?", o: ["Один", "Два", "Три: периметр, локализация, индивидуальная", "Четыре"], a: 2}
+];
+
+// Рабочий массив вопросов (будет перемешиваться)
+let questions = [];
+
+// Fisher-Yates shuffle
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// Перемешать вопросы И варианты ответов внутри каждого вопроса
+function shuffleQuestionsAndOptions() {
+  // 1. Перемешиваем вопросы
+  const shuffledQ = shuffle(originalQuestions);
+  
+  // 2. Для каждого вопроса перемешиваем варианты и обновляем индекс правильного ответа
+  questions = shuffledQ.map(q => {
+    const correctText = q.o[q.a]; // запоминаем текст правильного ответа
+    const shuffledOptions = shuffle(q.o);
+    const newCorrectIndex = shuffledOptions.indexOf(correctText);
+    return {
+      q: q.q,
+      o: shuffledOptions,
+      a: newCorrectIndex
+    };
+  });
+}
+
+let currentQ = 0;
+let correctCount = 0;
+let answeredCount = 0;
+let answered = new Array(50).fill(null);
+let autoAdvanceTimer = null;
+
+function updateScoreLive() {
+  document.getElementById('scoreLive').textContent = `Счёт: ${correctCount} / ${answeredCount}`;
+}
+
+function renderQuestion() {
+  if (currentQ >= questions.length) {
+    showResult();
+    return;
+  }
+  const q = questions[currentQ];
+  const area = document.getElementById('question-area');
+  area.innerHTML = `
+    <div class="question">
+      <h3>Вопрос ${currentQ + 1} из ${questions.length}</h3>
+      <p style="margin-bottom:16px; font-size:16px; line-height:1.6;">${q.q}</p>
+      <div class="options" id="options">
+        ${q.o.map((opt, i) => `
+          <button class="option" onclick="selectOption(${i})">${opt}</button>
+        `).join('')}
+      </div>
+    </div>
+  `;
+  document.getElementById('feedback-area').innerHTML = '';
+  document.getElementById('counter').textContent = `${currentQ + 1} / ${questions.length}`;
+  document.getElementById('progress').style.width = ((currentQ + 1) / questions.length * 100) + '%';
+}
+
+function selectOption(i) {
+  if (answered[currentQ] !== null) return;
+  
+  const q = questions[currentQ];
+  const options = document.querySelectorAll('#options .option');
+  const isCorrect = i === q.a;
+  
+  options.forEach((opt, idx) => {
+    opt.classList.add('disabled');
+    opt.onclick = null;
+    if (idx === q.a) opt.classList.add('correct');
+    if (idx === i && !isCorrect) opt.classList.add('wrong');
+  });
+  
+  answered[currentQ] = isCorrect;
+  answeredCount++;
+  if (isCorrect) correctCount++;
+  updateScoreLive();
+  
+  const feedback = document.getElementById('feedback-area');
+  if (isCorrect) {
+    feedback.innerHTML = `<div class="feedback ok">✓ Правильно! Отличная работа.</div>`;
+  } else {
+    feedback.innerHTML = `<div class="feedback bad">✗ Неверно. Правильный ответ выделен зелёным.</div>`;
+  }
+  
+  if (autoAdvanceTimer) clearTimeout(autoAdvanceTimer);
+  autoAdvanceTimer = setTimeout(() => {
+    currentQ++;
+    if (currentQ >= questions.length) {
+      showResult();
+    } else {
+      renderQuestion();
+    }
+  }, 1500);
+}
+
+function skipQuestion() {
+  if (autoAdvanceTimer) clearTimeout(autoAdvanceTimer);
+  currentQ++;
+  if (currentQ >= questions.length) {
+    showResult();
+  } else {
+    renderQuestion();
+  }
+}
+
+function finishQuiz() {
+  if (autoAdvanceTimer) clearTimeout(autoAdvanceTimer);
+  showResult();
+}
+
+function showResult() {
+  const percent = answeredCount > 0 ? Math.round(correctCount / answeredCount * 100) : 0;
+  let grade = '';
+  if (answeredCount === 0) grade = '🤷 Вы не ответили ни на один вопрос';
+  else if (percent >= 90) grade = '🏆 Отлично!';
+  else if (percent >= 75) grade = '👍 Хорошо';
+  else if (percent >= 60) grade = '📚 Удовлетворительно';
+  else grade = '📖 Нужно повторить материал';
+
+  document.getElementById('quiz-container').style.display = 'none';
+  const res = document.getElementById('result-container');
+  res.style.display = 'block';
+  res.innerHTML = `
+    <div class="result">
+      <h2>${grade}</h2>
+      <div class="score">${correctCount} / ${answeredCount}</div>
+      <p style="font-size:18px; margin-bottom:10px;">${percent}% правильных ответов</p>
+      <p style="color:#606770; margin-bottom:24px;">Всего вопросов: ${questions.length} | Отвечено: ${answeredCount} | Пропущено: ${questions.length - answeredCount}</p>
+      <button class="btn" onclick="showReview()">📋 Посмотреть ответы</button>
+      <button class="btn btn-secondary" onclick="shuffleAndRestart()" style="margin-left:10px;">🔀 Перемешать и заново</button>
+    </div>
+  `;
+}
+
+function showReview() {
+  const res = document.getElementById('result-container');
+  let html = '<h2 style="margin-bottom:20px;">📋 Разбор ответов</h2>';
+  questions.forEach((q, i) => {
+    const status = answered[i];
+    const isCorrect = status === true;
+    let borderColor = '#6c757d';
+    let statusText = '⊘ Пропущен';
+    if (isCorrect) { borderColor = '#28a745'; statusText = '✓ Правильно'; }
+    else if (status === false) { borderColor = '#dc3545'; statusText = '✗ Неверно'; }
+    
+    html += `
+      <div class="question" style="border-left-color:${borderColor};">
+        <h3 style="color:${borderColor};">${statusText} · Вопрос ${i + 1}</h3>
+        <p style="margin-bottom:12px;">${q.q}</p>
+        <div class="options">
+          ${q.o.map((opt, j) => {
+            let cls = 'option disabled';
+            if (j === q.a) cls += ' correct';
+            return `<div class="${cls}" style="cursor:default;">${opt}</div>`;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  });
+  html += `<div style="text-align:center; margin-top:20px;"><button class="btn" onclick="shuffleAndRestart()">🔀 Перемешать и пройти заново</button></div>`;
+  res.innerHTML = html;
+}
+
+// Главная функция: перемешать + сбросить прогресс
+function shuffleAndRestart() {
+  if (autoAdvanceTimer) clearTimeout(autoAdvanceTimer);
+  
+  // Анимация кнопки
+  const btn = document.getElementById('shuffleBtn');
+  btn.classList.remove('shuffling');
+  void btn.offsetWidth; // перезапуск анимации
+  btn.classList.add('shuffling');
+  
+  // Сброс прогресса
+  currentQ = 0;
+  correctCount = 0;
+  answeredCount = 0;
+  answered = new Array(originalQuestions.length).fill(null);
+  
+  // Перемешиваем вопросы и варианты
+  shuffleQuestionsAndOptions();
+  
+  // Возвращаемся к тесту
+  document.getElementById('quiz-container').style.display = 'block';
+  document.getElementById('result-container').style.display = 'none';
+  
+  updateScoreLive();
+  renderQuestion();
+}
+
+// Инициализация: перемешиваем при первой загрузке
+shuffleQuestionsAndOptions();
+updateScoreLive();
+renderQuestion();
+</script>
+</body>
+</html>
